@@ -114,12 +114,11 @@ function makeServer({catalog,orderDir=path.join(ROOT,'private','orders'),enquiry
     res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'public, max-age=300'});
     return res.end(req.method==='HEAD'?undefined:require('./lib/discovery').llms(ctx));
    }
-   if(/^\/sitemap(?:-(ar|ru|de))?\.xml$/.test(pathname)){
+   if(/^\/sitemap(?:-(en|ar|ru|de))?\.xml$/.test(pathname)){
     const origin=siteOrigin(config);if(!origin)return send(503,{error:'The public site URL has not been configured.'});
     const routes=[...new Set(['/','/collections','/collections/all','/atelier','/bespoke','/contact','/delivery','/privacy','/faq',...Object.keys(require('./pages/policies').policies),...ctx.collections.map(c=>'/collections/'+c.slug),...ctx.catalog.products.map(p=>'/cakes/'+p.handle)])];
-    const xmlEscape=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
-    res.writeHead(200,{'Content-Type':'application/xml; charset=utf-8'});
-    return res.end(req.method==='HEAD'?undefined:require('./lib/localization').sitemap(origin,routes,pathname.match(/^\/sitemap-(ar|ru|de)/)?.[1]||'en'));
+    res.writeHead(200,{'Content-Type':'application/xml; charset=utf-8','Cache-Control':'public, max-age=300, s-maxage=3600'});
+    return res.end(req.method==='HEAD'?undefined:require('./lib/localization').sitemap(origin,routes,pathname.match(/^\/sitemap-(en|ar|ru|de)/)?.[1]));
    }
    if(pathname==='/collections')return page(directory(ctx));
    if(pathname.startsWith('/collections/')){

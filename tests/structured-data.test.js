@@ -21,7 +21,7 @@ test('every sitemap page has UAE-only identity and page-specific structured data
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  t.after(()=>{server.closeAllConnections();server.close();});
  const base='http://127.0.0.1:'+server.address().port;
- const sitemap=await(await fetch(base+'/sitemap.xml')).text();
+ const sitemap=await(await fetch(base+'/sitemap-en.xml')).text();
  const paths=[...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(([,url])=>new URL(url).pathname);
  let products=0,services=0;
  for(const path of paths){

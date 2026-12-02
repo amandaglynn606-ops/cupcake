@@ -15,9 +15,23 @@ test('public discovery uses the live origin and includes every active cake witho
  const base='http://127.0.0.1:'+server.address().port;
  const robotsResponse=await fetch(base+'/robots.txt');assert.equal(robotsResponse.status,404);
  assert.ok(!(await robotsResponse.text()).includes('Disallow:'));
- const sitemap=await(await fetch(base+'/sitemap.xml')).text();
+ const sitemapResponse=await fetch(base+'/sitemap.xml');
+ assert.equal(sitemapResponse.status,200);
+ assert.match(sitemapResponse.headers.get('content-type'),/^application\/xml/);
+ const sitemap=await sitemapResponse.text();
  const urls=[...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(match=>match[1]);
+ assert.equal(urls.length,816);
  assert.equal(new Set(urls).size,urls.length);
+ const childUrls=[];
+ for(const language of ['en','ar','ru','de']){
+  const response=await fetch(base+'/sitemap-'+language+'.xml');
+  assert.equal(response.status,200);
+  const xml=await response.text();
+  const localized=[...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map(match=>match[1]);
+  assert.equal(localized.length,204);
+  childUrls.push(...localized);
+ }
+ assert.deepEqual([...urls].sort(),childUrls.sort());
  const response=await fetch(base+'/llms.txt');
  assert.equal(response.status,200);
  assert.match(response.headers.get('content-type'),/^text\/plain/);
@@ -35,7 +49,7 @@ test('public discovery uses the live origin and includes every active cake witho
  assert.match(html,/<link rel="canonical" href="https:\/\/www\.weddingcakes\.ae\/">/);
  assert.match(html,/<meta name="robots" content="index, follow,/);
  for(const route of ['/search','/cart','/checkout','/wishlist'])assert.match(await(await fetch(base+route)).text(),/<meta name="robots" content="noindex, follow">/);
- for(const route of ['/sitemap.xml','/llms.txt','/sitemap-ar.xml','/sitemap-ru.xml','/sitemap-de.xml']){
+ for(const route of ['/sitemap.xml','/llms.txt','/sitemap-en.xml','/sitemap-ar.xml','/sitemap-ru.xml','/sitemap-de.xml']){
   const head=await fetch(base+route,{method:'HEAD'});
   assert.equal(head.status,200);assert.equal(await head.text(),'');
  }

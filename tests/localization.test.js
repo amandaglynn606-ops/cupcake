@@ -9,7 +9,7 @@ test('every language serves canonical indexable pages with reciprocal global lan
  t.after(()=>{server.closeAllConnections();server.close();});const base='http://127.0.0.1:'+server.address().port;
  let checked=0;const english=new Map();
  for(const [lang,language] of Object.entries(languages)){
-  const xml=await(await fetch(base+'/sitemap'+(lang==='en'?'':'-'+lang)+'.xml')).text();
+  const xml=await(await fetch(base+'/sitemap-'+lang+'.xml')).text();
   const urls=[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>decode(m[1]));
   assert.equal(urls.length,204);const titles=new Set(),descriptions=new Set();
   for(const url of urls){
