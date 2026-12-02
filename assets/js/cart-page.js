@@ -37,6 +37,6 @@ form.addEventListener('submit',event=>{
  event.preventDefault();if(!form.reportValidity())return;
  if(!getCart().length||!quote?.canOrder){$('#cart-details-error').textContent='Please confirm each cake’s colouring, allergens and tier choices. Use Edit cake & tier details to choose your tiers.';$('.cart-preferences select')?.focus();return;}
  if(form.elements.sameDay.value==='request'&&form.elements.date.value!==today){$('#cart-details-error').textContent='For a future date, choose “On my selected date”.';return;}
- saveCartDetails(value());location.assign('/checkout');
+ saveCartDetails(value());const lang=document.documentElement.lang.split('-')[0];location.assign(['ar','ru','de'].includes(lang)?'/'+lang+'/checkout':'/checkout');
 });
 window.addEventListener('cart-change',refresh);sync();refresh();

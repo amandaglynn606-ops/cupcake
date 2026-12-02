@@ -13,10 +13,8 @@ test('public discovery uses the live origin and includes every active cake witho
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  t.after(()=>{server.closeAllConnections();server.close();});
  const base='http://127.0.0.1:'+server.address().port;
- const robots=await(await fetch(base+'/robots.txt')).text();
- assert.match(robots,/User-agent: \*\nAllow: \/\n/);
- assert.match(robots,/Sitemap: https:\/\/www\.weddingcakes\.ae\/sitemap.xml/);
- assert.ok(!robots.includes('Disallow: /\n'));
+ const robotsResponse=await fetch(base+'/robots.txt');assert.equal(robotsResponse.status,404);
+ assert.ok(!(await robotsResponse.text()).includes('Disallow:'));
  const sitemap=await(await fetch(base+'/sitemap.xml')).text();
  const urls=[...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(match=>match[1]);
  assert.equal(new Set(urls).size,urls.length);
@@ -37,7 +35,7 @@ test('public discovery uses the live origin and includes every active cake witho
  assert.match(html,/<link rel="canonical" href="https:\/\/www\.weddingcakes\.ae\/">/);
  assert.match(html,/<meta name="robots" content="index, follow,/);
  for(const route of ['/search','/cart','/checkout','/wishlist'])assert.match(await(await fetch(base+route)).text(),/<meta name="robots" content="noindex, follow">/);
- for(const route of ['/robots.txt','/sitemap.xml','/llms.txt']){
+ for(const route of ['/sitemap.xml','/llms.txt','/sitemap-ar.xml','/sitemap-ru.xml','/sitemap-de.xml']){
   const head=await fetch(base+route,{method:'HEAD'});
   assert.equal(head.status,200);assert.equal(await head.text(),'');
  }

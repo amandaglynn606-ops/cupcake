@@ -1,12 +1,26 @@
 # weddingcakes.ae: site identity and indexing
 
+## International customers and languages — December 2026
+
+The business serves weddings and celebrations in the UAE and accepts enquiries from customers worldwide. UAE delivery coverage, AED prices and the +971 contact remain factual. Language URLs use generic `en`, `ar`, `ru`, and `de` hreflang values plus English `x-default`, so these pages are not limited to visitors in one country. No IP-based language redirect or country restriction is added. The `.ae` domain remains a UAE destination signal, not an access restriction.
+
+English is at `/`; Arabic, Russian and German are at `/ar/`, `/ru/` and `/de/`. Each public page renders translated content and metadata in its initial HTML, its own canonical, reciprocal language alternates and localized schema. Arabic uses RTL layout. The language selector preserves the current path, query, fragment and shared cart. Dynamic labels use saved, same-origin dictionaries; customer text and form values are never sent to a translation service. Translations are machine-assisted and should receive native-speaker editorial review.
+
+Submit `/sitemap.xml`, `/sitemap-ar.xml`, `/sitemap-ru.xml`, and `/sitemap-de.xml` in the existing Search Console property. Each contains the 204 public canonical pages for its language. Robots.txt is deliberately removed: a genuine HTTP 404 means no robots crawl restrictions. Public pages retain `index, follow`; private checkout/cart/search pages retain `noindex`. Access control and private-file protection remain independent of robots.txt.
+
+`/llms.txt` provides factual business, delivery, policy, catalog and language links for AI tools. It is informational; neither llms.txt nor a JavaScript allow script forces Google indexing or ranking. No number-one ranking is promised. Check country-filtered Search Console performance over time for searches about Dubai/UAE weddings; country targeting is not a Cloudflare or Vercel SEO switch.
+
+Validation commands: `npm test` and `npx playwright test tests/localization.spec.js`. Coverage includes reciprocal canonicals/hreflang across all 816 public language URLs, Arabic direction, metadata uniqueness/length, form-value preservation, escaped translations, mobile navigation/cart, and no-JavaScript language links. The main suite also checks request validation, private-file exclusion and the independent Vercel bundle. No dependency or credential is added; these checks are not a comprehensive security audit.
+
+Pre-deployment results: all 61 Node tests pass, including the independent 27.5 MiB Vercel bundle. All four new language browser tests pass. The broader existing browser suite passes 69 of 79 tests; its 10 failures reproduce on the unchanged `b218b1b` commit in a separate worktree (image expectations, old product/variant fixtures and interaction expectations). They remain outside this SEO/localization change. The production-dependency audit reports zero known vulnerabilities; no runtime dependency was added. All 2,537 extracted strings have saved translations in each language, with no missing entries or translated metadata above 60-character titles / 160-character descriptions. Numeric review identified and corrected a design-reference code and tier-label error; reference IDs, ISO amounts and dynamic placeholders now have regression checks. Native-speaker editorial review remains advisable.
+
 ## Site configuration
 
 - Preferred origin: `https://www.weddingcakes.ae`.
 - Non-www requests receive a permanent 308 redirect to the preferred origin, preserving the path and query. The redirect is included in both the Node server and Vercel's CDN routing, ahead of static file handling.
 - Vercel supplies HTTP-to-HTTPS redirects. Both domain names must remain attached to the correct Vercel project, with working DNS and TLS certificates. The live redirect chains and certificates passed the September 15, 2026 checks.
 - Localhost and preview domains are not redirected. Redirect destinations use the configured owned domain, not forwarded request headers. `PUBLIC_SITE_URL`, if configured, must match the chosen preferred origin at build time and runtime.
-- Canonical links, robots.txt and sitemap already use the preferred origin. Public pages allow indexing; cart, checkout, search and wishlist remain excluded.
+- Canonical links and sitemaps use the preferred origin. Public pages allow indexing; cart, checkout, search and wishlist retain page-level noindex. Robots.txt is intentionally absent (HTTP 404), with no Disallow directives.
 - Browser icons now include SVG, ICO (16/32/48), PNG (48/192/512), and an Apple touch icon (180). The page head references the browser and Apple icons with an updated cache version.
 - `assets/brand/site-logo.svg` and `.png` export the existing Maison Zavi wordmark. All public pages supply Organization and WebSite structured data, UAE service coverage and an appropriate page type. The homepage supplies the social logo image. Priced cakes use Product/Offer markup; quote-only designs use Service markup. Collections, breadcrumbs and the visible FAQ have matching schema. The header and footer retain their existing typography.
 
@@ -42,7 +56,7 @@ Detailed local results and screenshots are stored under `artifacts/live-verifica
 
 ## Deployment checks
 
-After deployment, check all four origins, including a nested cake URL and a query string. Each should end at the corresponding HTTPS www URL without loops. Check that `/favicon.ico`, `/favicon-48.png`, `/favicon.svg`, `/apple-touch-icon.png`, `/assets/brand/site-logo.png`, `/robots.txt` and `/sitemap.xml` are public, and confirm that no hosting-level `X-Robots-Tag: noindex` or authentication wall blocks the production pages.
+After deployment, check all four origins, including a nested cake URL and a query string. Each should end at the corresponding HTTPS www URL without loops. Check that `/favicon.ico`, `/favicon-48.png`, `/favicon.svg`, `/apple-touch-icon.png`, `/assets/brand/site-logo.png`, `/llms.txt` and all four sitemaps return 200. `/robots.txt` must return 404. Confirm that no hosting-level `X-Robots-Tag: noindex` or authentication wall blocks production public pages.
 
 Local automated checks cover asset dimensions, icon links, structured-data escaping, redirect destination restrictions, private-file exclusions, canonical/sitemap consistency and the deployment bundle. They do not audit Google account access, DNS, hosting controls or the live site. No new dependencies or credentials are added.
 

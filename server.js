@@ -26,13 +26,16 @@ function makeServer({catalog,orderDir=path.join(ROOT,'private','orders'),enquiry
  const retiredPhotos=new Set(photoPaths(catalog.products).filter(photo=>!activePhotos.has(photo)));
  const inFlight=new Map();
  return http.createServer(async(req,res)=>{
+  let language='en';
   const send=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data));};
-  const page=(html,status=200)=>{res.writeHead(status,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});res.end(req.method==='HEAD'?undefined:html);};
+  const page=(html,status=200)=>{const i18n=require('./lib/localization');res.writeHead(status,{'Content-Type':'text/html; charset=utf-8','Content-Language':i18n.languages[language].tag,'Cache-Control':'no-cache'});res.end(req.method==='HEAD'?undefined:i18n.localize(html,language,siteOrigin(config)||'http://localhost',req.url));};
   for(const [name,value]of Object.entries(securityHeaders))res.setHeader(name,value);
   try{
    const redirect=require('./lib/site-identity').canonicalRedirect(config,req.headers.host,req.url);
    if(redirect){res.writeHead(308,{Location:redirect});return res.end();}
    const url=new URL(req.url,'http://localhost');
+   const localized=require('./lib/localization').splitPath(url.pathname);language=localized.lang;url.pathname=localized.path;
+   if(req.method==='GET'&&/^\/api\/translations\/(ar|ru|de)$/.test(url.pathname))return send(200,require('./lib/localization').dictionaries[url.pathname.split('/').pop()]);
    if(req.method==='GET'&&url.pathname==='/api/config')return send(200,{name:config.name||'Maison Zavi',whatsapp:config.whatsapp||'',email:config.email||''});
    if(req.method==='GET'&&/^\/api\/products\/\d+$/.test(url.pathname)){
     const p=ctx.byId.get(url.pathname.split('/').pop());
@@ -101,23 +104,22 @@ function makeServer({catalog,orderDir=path.join(ROOT,'private','orders'),enquiry
    }
    if(req.method!=='GET'&&req.method!=='HEAD')return send(405,{error:'Method not allowed.'});
    let pathname;try{pathname=decodeURIComponent(url.pathname);}catch{return page(notFound(ctx),404);}
-   if(pathname==='/index.html'||(pathname.endsWith('/')&&pathname!=='/')){res.writeHead(302,{Location:pathname==='/index.html'?'/':pathname.slice(0,-1)+url.search});return res.end();}
+   if(pathname==='/index.html'||(pathname.endsWith('/')&&pathname!=='/')){res.writeHead(302,{Location:require('./lib/localization').localPath(pathname==='/index.html'?'/':pathname.slice(0,-1),language)+url.search});return res.end();}
    if(pathname==='/')return page(home(ctx));
    if(pathname==='/robots.txt'){
-    res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'public, max-age=300'});
-    return res.end(req.method==='HEAD'?undefined:require('./lib/discovery').robots(config));
+    return page(notFound(ctx),404);
    }
    if(pathname==='/llms.txt'){
     if(!siteOrigin(config))return send(503,{error:'The public site URL has not been configured.'});
     res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'public, max-age=300'});
     return res.end(req.method==='HEAD'?undefined:require('./lib/discovery').llms(ctx));
    }
-   if(pathname==='/sitemap.xml'){
+   if(/^\/sitemap(?:-(ar|ru|de))?\.xml$/.test(pathname)){
     const origin=siteOrigin(config);if(!origin)return send(503,{error:'The public site URL has not been configured.'});
     const routes=[...new Set(['/','/collections','/collections/all','/atelier','/bespoke','/contact','/delivery','/privacy','/faq',...Object.keys(require('./pages/policies').policies),...ctx.collections.map(c=>'/collections/'+c.slug),...ctx.catalog.products.map(p=>'/cakes/'+p.handle)])];
     const xmlEscape=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
     res.writeHead(200,{'Content-Type':'application/xml; charset=utf-8'});
-    return res.end(req.method==='HEAD'?undefined:'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+routes.map(r=>'<url><loc>'+xmlEscape(origin+r)+'</loc></url>').join('')+'</urlset>');
+    return res.end(req.method==='HEAD'?undefined:require('./lib/localization').sitemap(origin,routes,pathname.match(/^\/sitemap-(ar|ru|de)/)?.[1]||'en'));
    }
    if(pathname==='/collections')return page(directory(ctx));
    if(pathname.startsWith('/collections/')){
@@ -132,7 +134,7 @@ function makeServer({catalog,orderDir=path.join(ROOT,'private','orders'),enquiry
    if(pathname==='/atelier')return page(atelier(ctx));
    const policyPage=policy(ctx,pathname);if(policyPage)return page(policyPage);
    const policyAliases={'/policies/shipping-policy':'/delivery','/policies/privacy-policy':'/privacy','/pages/edible-items-policy':'/policies/edible-items-policy','/pages/substitution-policy':'/policies/substitution-policy','/pages/about-us':'/atelier','/pages/contact-us':'/contact','/pages/frequently-asked-questions':'/faq'};
-   if(policyAliases[pathname]){res.writeHead(301,{Location:policyAliases[pathname]});return res.end();}
+   if(policyAliases[pathname]){res.writeHead(301,{Location:require('./lib/localization').localPath(policyAliases[pathname],language)+url.search});return res.end();}
    if(pathname==='/bespoke'||pathname==='/contact')return page(forms.enquiry(ctx,pathname==='/contact'));
    if(pathname==='/delivery'||pathname==='/privacy')return page(information(ctx,pathname.slice(1)));
    if(pathname==='/faq')return page(faq(ctx));

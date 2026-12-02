@@ -26,7 +26,11 @@ test('every sitemap page has UAE-only identity and page-specific structured data
  let products=0,services=0;
  for(const path of paths){
   const response=await fetch(base+path);assert.equal(response.status,200,path);
+  assert.equal(response.headers.get('content-language'),'en-AE',path);
   const html=await response.text(),graph=parse(html);
+  assert.ok(html.includes('<html lang="en-AE">'),path);
+  assert.ok(html.includes('name="geo.region" content="AE"'),path);
+  assert.ok(html.includes('hreflang="en" href="'+origin+path+'"'),path);
   assert.equal(new Set(graph.map(node=>node['@id'])).size,graph.length,path+' duplicates an entity ID');
   const organization=graph.find(node=>node['@type']==='Organization');
   assert.deepEqual(organization.areaServed.map(region=>region.name),EMIRATES,path);
@@ -34,8 +38,10 @@ test('every sitemap page has UAE-only identity and page-specific structured data
   assert.equal(organization.contactPoint.areaServed.identifier,'AE');
   const website=graph.find(node=>node['@type']==='WebSite');
   assert.equal(website.inLanguage,'en-AE');assert.equal(website.url,origin+'/');
+  assert.match(website.audience.audienceType,/Customers worldwide/);
   const page=graph.find(node=>node['@id']===origin+path+'#webpage');
   assert.ok(page,path);assert.equal(page.url,origin+path);assert.equal(page.spatialCoverage.identifier,'AE');
+  assert.match(page.audience.audienceType,/Customers worldwide/);
   assert.ok(html.includes('<meta name="description" content="'+esc(page.description)+'">'));
   if(path!=='/'){
    const breadcrumb=graph.find(node=>node['@type']==='BreadcrumbList');

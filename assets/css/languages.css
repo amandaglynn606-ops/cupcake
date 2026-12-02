@@ -1,0 +1,17 @@
+.language-bar{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:6px max(16px,calc((100% - 1240px)/2));background:#491b29;color:#fbf7ef;font:400 12px/1.4 var(--body);min-height:42px}
+.language-bar select{width:auto;min-width:110px;max-width:160px;min-height:32px;padding:4px 24px 4px 8px;border:1px solid #fbf7ef60;border-radius:3px;background:#491b29;color:#fbf7ef;font:inherit;letter-spacing:normal}
+.language-bar select:focus-visible{outline:2px solid #e6c5a5;outline-offset:3px}
+.language-bar{flex-wrap:wrap}
+.language-bar noscript{flex-basis:100%}
+.language-bar noscript nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px}
+.language-bar noscript a{color:inherit;text-decoration:underline}
+html:not([lang^="en"]) :is(h1,h2,h3){overflow-wrap:anywhere}
+html:not([lang^="en"]) .maison-home .hero-copy h1,html:not([lang^="en"]) .maison-home .hero-copy h1 em{white-space:normal}
+html[lang^="ar"]{--body:Tahoma,Arial,sans-serif;--heading:Tahoma,Arial,sans-serif}
+html[lang^="ar"] :is(h1,h2,h3,h4,.eyebrow,.button,button,nav){font-family:Tahoma,Arial,sans-serif;letter-spacing:normal!important}
+html[dir="rtl"] :is(p,li,label,input,textarea,select){text-align:start}
+html[dir="rtl"] .wordmark,html[dir="rtl"] .currency-selector,html[dir="rtl"] [data-currency-fixed]{direction:ltr}
+html[dir="rtl"] #mobile-navigation{inset:0 0 0 auto}
+html[dir="rtl"] .language-bar select{padding:4px 8px 4px 24px}
+html[dir="rtl"] input:is([type="email"],[type="tel"],[type="number"]){direction:ltr;text-align:left}
+@media(max-width:760px){.language-bar{justify-content:center}.language-bar select{min-width:130px}html[lang^="de"] .button,html[lang^="ru"] .button{white-space:normal}html[dir="rtl"] .header-search input{text-align:right}}
