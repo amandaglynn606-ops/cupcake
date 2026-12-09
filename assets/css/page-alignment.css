@@ -23,3 +23,6 @@ body:not([data-page="/"]) .checkout-heading>p{margin-top:18px}
  .shop-toolbar .sort-label select{flex:1;width:100%;font-size:12px}
  .shop-toolbar .results-count{grid-column:1/-1;grid-row:2;font-size:12px}
 }
+
+/* Keep page introductions and collection controls free of decorative rules. */
+.collection-intro,.collection-quicklinks,.shop-toolbar,.atelier-hero,.checkout-heading,.cart-page-heading,.wedding-edit-heading,.wedding-copy .eyebrow{border:0}
