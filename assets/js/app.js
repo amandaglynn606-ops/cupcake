@@ -50,6 +50,15 @@ export async function renderCart(){
  }catch(error){if(request===cartRequest)containers.forEach(el=>el.innerHTML='<div class="cart-empty"><p class="form-error">'+esc(error.message)+'</p><button class="button button-outline" data-retry-cart>Try again</button><button class="text-link" data-clear-cart>Clear your cart</button></div>');}
 }
 export function downloadText(filename,text){const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}
+// Production requests are validated against the live catalogue before email and WhatsApp handoff.
+// Local development and preview deployments must never send mail.
+export async function submitRequest(path, init){
+ const live=location.origin==='https://www.weddingcakes.ae';
+ const response=await fetch((live?'https://maison-zavi-enquiries.powerhaus-preview.workers.dev':'')+path,{...init,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+ const result=await response.json();
+ if(!response.ok || (live && result.emailAccepted!==true))throw new Error(result.error||'Delivery could not be confirmed. Please try again.');
+ return result;
+}
 export function contactUrl(subject,text){
  const config=data.config||{};
  if(/^\d{7,15}$/.test(config.whatsapp||''))return 'https://wa.me/'+config.whatsapp+'?text='+encodeURIComponent(subject+'\n\n'+text);
@@ -64,12 +73,12 @@ document.addEventListener('click',async event=>{
  const button=event.target.closest('[data-quick-whatsapp]');if(!button||button.disabled)return;
  const handoff=prepareWhatsAppHandoff();button.disabled=true;
  try{
-  const response=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({items:getCart()}),signal:AbortSignal.timeout(20000)});
-  const result=await response.json();if(!response.ok)throw new Error(result.error||'Please try again.');
+  const result=await submitRequest('/api/orders',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({items:getCart()}),signal:AbortSignal.timeout(20000)});
   const text=orderText(result.order),url=contactUrl('',text),host=button.closest('.cart-actions');
   host.querySelector('[data-whatsapp-ready]')?.remove();
   const ready=document.createElement('div');ready.dataset.whatsappReady='';
   ready.innerHTML='<p>Press Send in WhatsApp to deliver your request.</p><a class="button" href="'+esc(url)+'" target="_blank" rel="noopener">Open WhatsApp</a><details class="order-message"><summary>Review your message</summary><pre>'+esc(text)+'</pre></details>';
+  if(result.emailAccepted)ready.querySelector("p").textContent="Your request was emailed to Maison Zavi’s support team. You can also send a copy on WhatsApp. Confirmation is still required.";
   host.append(ready);addMessageActions(ready,{text});handoff.open(url);
  }catch(error){handoff.close();toast(error.message);}
  finally{button.disabled=false;}

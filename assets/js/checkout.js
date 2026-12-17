@@ -1,4 +1,4 @@
-import {$,data,esc,money,imageUrl,getCart,setCart,quoteCart,personalisationText,orderText,downloadText} from './app.js';
+import {submitRequest,$,data,esc,money,imageUrl,getCart,setCart,quoteCart,personalisationText,orderText,downloadText} from './app.js';
 import {getCartDetails,clearCartDetails} from './cart-details.js';
 import {setDisclosure} from './disclosure-motion.js';
 import {prepareWhatsAppHandoff,addMessageActions} from './whatsapp-handoff.js';
@@ -47,11 +47,11 @@ form.addEventListener('submit',async event=>{
  const handoff=prepareWhatsAppHandoff();
  const button=$('#submit-order'),errorEl=$('.form-error',form);pending=true;button.disabled=true;button.textContent='Preparing your order…';errorEl.textContent='';
  try{
-  const response=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':requestKey},body:payload,signal:AbortSignal.timeout(20000)});
-  const result=await response.json();if(!response.ok)throw new Error(result.error||'Your order could not be prepared.');
+  const result=await submitRequest('/api/orders',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':requestKey},body:payload,signal:AbortSignal.timeout(20000)});
   completed=true;persistProfile();setCart([]);clearCartDetails();$('#checkout-layout').hidden=true;$('#order-success').hidden=false;
   const order=result.order,text=orderText(order),number=data.config.whatsapp||'',contact=/^\d{7,15}$/.test(number)?'https://wa.me/'+number+'?text='+encodeURIComponent(text):'';
   $('#order-success').innerHTML=`<div class="request-success"><p class="eyebrow">ONE LAST STEP</p><h2 id="success-title" tabindex="-1">Ready for WhatsApp.</h2><p>Press Send in WhatsApp to deliver your order to Maison Zavi. Your message has not been sent yet. We will confirm your cake and delivery date.</p><p class="request-reference">${esc(order.id)}</p>${order.hasStartingPrices?'<p class="starting-price-note">Starting estimate only. Final design and quotation require confirmation.</p>':''}<div class="fee-row"><span>Cake subtotal</span><span>${money(order.subtotalFils)}</span></div><div class="fee-row"><span>${order.fulfilment==='pickup'?'Pickup':'Delivery · '+esc(order.emirate)}</span><span>${money(order.deliveryFeeFils)}</span></div><div class="summary-total"><span>Total</span><strong data-amount-only>${money(order.totalFils)}</strong></div><details class="order-message"><summary>Review your WhatsApp message</summary><pre>${esc(text)}</pre></details><div class="success-actions">${contact?`<a class="button" id="send-whatsapp-order" href="${esc(contact)}" target="_blank" rel="noopener">Send order on WhatsApp &nearr;</a>`:'<p class="form-error">WhatsApp ordering will be available once the maison’s number is configured. You can download your prepared order below.</p>'}<button class="text-link" id="download-order">Download your order &darr;</button><a class="text-link" href="/collections/all">Browse more cakes &rarr;</a></div></div>`;
+  if(result.emailAccepted){const panel=$('#order-success');$('.eyebrow',panel).textContent='Maison Zavi';$('h2 + p',panel).textContent='Your request was emailed to Maison Zavi’s support team. You can also send a copy on WhatsApp. Confirmation is still required.';}
   $('#download-order').addEventListener('click',()=>downloadText(order.id+'.txt',text));$('#success-title').focus();$('#order-success').scrollIntoView();
   addMessageActions($('#order-success .success-actions'),{text});handoff.open(contact);
  }catch(error){handoff.close();errorEl.textContent=error.name==='TimeoutError'?'This took too long. Please try again; your reference prevents duplicates.':error.message;}

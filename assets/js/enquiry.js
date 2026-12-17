@@ -1,4 +1,4 @@
-import {$,data,esc,downloadText,contactUrl} from './app.js';
+import {submitRequest,$,data,esc,downloadText,contactUrl} from './app.js';
 import {prepareWhatsAppHandoff,addMessageActions} from './whatsapp-handoff.js';
 const form=$('#enquiry-form');
 if(form.elements.date)form.elements.date.min=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dubai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -31,13 +31,13 @@ form.addEventListener('submit',async event=>{
  const handoff=prepareWhatsAppHandoff();
  pending=true;button.disabled=true;button.textContent='Preparing WhatsApp…';error.textContent='';
  try{
-  const response=await fetch('/api/enquiries',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':key},body,signal:AbortSignal.timeout(20000)});
-  const result=await response.json();if(!response.ok)throw new Error(result.error||'Your enquiry could not be prepared.');
+  const result=await submitRequest('/api/enquiries',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':key},body,signal:AbortSignal.timeout(20000)});
   const e=result.enquiry;
   const text=[data.config.name.toUpperCase()+' — '+(e.kind==='bespoke'?'CUSTOM CAKE ENQUIRY':'ENQUIRY'),e.id,'','Name: '+e.name,'Email: '+e.email,'Phone: '+e.phone,'Occasion / enquiry: '+e.occasion,...(e.kind==='bespoke'?['Preferred date: '+e.date,'Guests: '+e.guests,'Budget: '+e.budget]:[]),'',e.brief,...(e.referenceImages||[]).map(image=>'Reference photo to attach: '+image.name),'','Please confirm my enquiry, design, pricing and timing.'].join('\n');
   const contact=contactUrl('Enquiry '+e.id,text);
   form.hidden=true;$('#enquiry-success').hidden=false;
   $('#enquiry-success').innerHTML='<div class="request-success"><img src="/assets/brand/monogram.svg?v=zavi" alt="" width="65" height="80"><p class="eyebrow">ONE LAST STEP</p><h2 id="enquiry-success-title" tabindex="-1">Ready for WhatsApp.</h2><p>Press Send in WhatsApp to deliver your enquiry to Maison Zavi. Your message has not been sent yet. Design, price and timing require confirmation.</p><p class="request-reference">'+esc(e.id)+'</p>'+(e.referenceImages.length?'<p>'+e.referenceImages.length+' reference photo'+(e.referenceImages.length===1?'':'s')+' selected. Attach the original photos in WhatsApp, or use the share button where available. Photos are not attached to the text link automatically.</p>':'')+'<div class="success-actions">'+(contact?'<a class="button" id="send-whatsapp-enquiry" href="'+esc(contact)+'" target="_blank" rel="noopener noreferrer">Send your enquiry on WhatsApp ↗</a>':'')+'<button class="text-link" id="download-enquiry">Download your enquiry ↓</button></div><details class="order-message"><summary>Review your WhatsApp message</summary><pre>'+esc(text)+'</pre></details><a class="text-link" href="/collections">View all collections →</a></div>';
+  if(result.emailAccepted){const panel=$('#enquiry-success');$('.eyebrow',panel).textContent='Maison Zavi';$('h2 + p',panel).textContent='Your request was emailed to Maison Zavi’s support team. You can also send a copy on WhatsApp. Confirmation is still required.';}
   $('#download-enquiry').addEventListener('click',()=>downloadText(e.id+'.txt',text));$('#enquiry-success-title').focus();
   addMessageActions($('#enquiry-success .success-actions'),{text,files:references.map(reference=>reference.file)});
   handoff.open(contact);

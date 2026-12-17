@@ -23,7 +23,7 @@ function checkout(ctx,path='/checkout'){
  <label class="consent"><input type="checkbox" name="saveInfo"><span>Remember my contact and address on this device.</span></label>
  <label class="consent"><input name="consent" type="checkbox"><span>I agree to being contacted about this request. My cake, price and date require confirmation. <a href="/privacy">Privacy information</a></span></label>
  <p class="form-error" role="alert"></p><button class="button full-width" type="submit" id="submit-order">Proceed to WhatsApp ${icon('arrow')}</button>
- <p class="form-footnote">WhatsApp opens with your complete request. Press Send there to deliver it to Maison Zavi.</p>
+ <p class="form-footnote">Submitting emails your details to HyperHive for Maison Zavi. WhatsApp will also open so you can send a copy. Your request still needs confirmation.</p>
  </form><aside class="checkout-summary" id="checkout-summary"><p>Loading your cart…</p></aside></section>
  <section id="order-success" class="order-success" hidden></section></main>`;
  return shell(ctx,{title:path==='/checkout'?'Checkout':'Your cart',body,path,styles:['checkout-refinement'],scripts:['checkout']});
